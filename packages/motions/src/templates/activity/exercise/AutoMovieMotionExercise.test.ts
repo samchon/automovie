@@ -557,7 +557,11 @@ describe("Exercises by their names", (): void => {
     const toeRelation = played.motion.relations[contacts[0]!]!;
     const relationB = toeRelation.b;
     if (relationB === undefined || relationB.type !== "fixed" || relationB.body < 0 || relationB.site < 0) assert.fail(`${toes} relation is not a fixed site`);
-    const declared = played.motion.bodies[relationB.body]?.rig.rig.sites[relationB.site];
+    const staged = played.motion.bodies[relationB.body];
+    if (staged === undefined) assert.fail(`${toes} body ${relationB.body} is absent`);
+    const declaredSites = staged.rig.rig.sites;
+    if (declaredSites === undefined) assert.fail(`${toes} body ${relationB.body} has no declared sites`);
+    const declared = declaredSites[relationB.site];
     if (declared === undefined || declared.surface.type !== "patch") assert.fail(`${toes} has no patch`);
     const outline = declared.surface.outline;
     const edge = ([["still", "right"], ["loaded1", "right"], ["takeoff1", "left"], ["landed1", "right"], ["absorbed1", "right"], ["end", "right"]] as const).map(([name, side]) => {
