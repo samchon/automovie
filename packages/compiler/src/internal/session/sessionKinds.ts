@@ -59,10 +59,12 @@ export function sessionKinds(
   for (let at: number = 0; at < OWNERS.length; ++at) {
     const group: Readonly<Record<string, IRegisteredKind>> = OWNERS[at] as Readonly<Record<string, IRegisteredKind>>;
     for (const name in group) {
-      for (let before: number = 0; before < at; ++before)
-        if (Object.hasOwn(OWNERS[before]!, name))
-          throw new Error(`Duplicate declaration kind: ${name}`);
-      if (!kinds.has(name)) kinds.set(name, group[name]!);
+      if (Object.hasOwn(group, name)) {
+        for (let before: number = 0; before < at; ++before)
+          if (Object.hasOwn(OWNERS[before]!, name))
+            throw new Error(`Duplicate declaration kind: ${name}`);
+        if (!kinds.has(name)) kinds.set(name, group[name]!);
+      }
     }
   }
   return kinds;
