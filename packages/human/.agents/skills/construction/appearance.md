@@ -8,9 +8,8 @@
 
 ## Texture edits
 
-- Keep prepared readers for built-in layers in the compiler session, keyed by immutable skin, pigmentation, finish, resolution and scalp-hair or attachment base. Track custom attachment factories and the earlier layers they read separately, and keep callbacks out of layer results.
 - Reuse prepared chart data and finished maps only while inputs and chart layout agree. Discard transient pixel ownership after painting.
-- Decouple independent appearance traits so single-trait edits rebuild only affected maps and match a fresh bake: separate color from relief, keep iris pigment separate from scleral and body pixels (refreshing pigment-derived image IDs and propagating vascular and redness changes across both scleras and shared lid color), and update oiliness reflection strength without allocating a second roughness map.
+- Decouple independent appearance traits so single-trait edits rebuild only affected maps and match a fresh bake. Separate color from relief, keep iris pigment separate from scleral and body pixels, and update oiliness reflection strength without allocating a second roughness map.
 
 ## Hair
 
