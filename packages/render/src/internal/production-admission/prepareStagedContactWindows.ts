@@ -35,7 +35,7 @@ export function prepareStagedContactWindows(
     latest[node] = Math.max(latest[2 * node]!, latest[2 * node + 1]!);
     inclusive[node] = Math.max(inclusive[2 * node]!, inclusive[2 * node + 1]!);
   }
-  return (localSeconds, offset: number = 0, sweeps, through = localSeconds, stagedOnly = false) => {
+  return (localSeconds, offset, sweeps, through = localSeconds, stagedOnly = false) => {
     if (localSeconds === undefined || count === 0) return contacts;
     if (order === undefined) {
       order = [...contacts.keys()].sort(
@@ -50,7 +50,7 @@ export function prepareStagedContactWindows(
     const last: number = through ?? localSeconds;
     const useActiveEnd: boolean = stagedOnly && last > start;
     let end: number = useActiveEnd ? start : last;
-    let shift: number = offset;
+    let shift: number = offset ?? 0;
     const seen = sweeps?.length || useActiveEnd ? new Set<number>() : undefined;
     function visit(node: number, from: number, to: number): void {
       const first: number = order![from]!;
