@@ -3,7 +3,7 @@ import * as fs from "node:fs";
 import nodeModule from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
-import { afterEach, expect, test, vi, type MockInstance } from "vitest";
+import { afterEach, test, vi, type MockInstance } from "vitest";
 
 import { removeRunFolder } from "./removeRunFolder.ts";
 import { runNamedProgram } from "./runNamedProgram.ts";
@@ -165,6 +165,6 @@ test("runs a program from its current sources with one instance of each module, 
 test("serves a module from the bundle when the program names its file", async (): Promise<void> => {
   await withWorkspace(async (app: string, lib: string): Promise<void> => {
     write(path.join(app, "main.ts"), program(path.join(lib, "tool.ts")));
-    expect((await runMain(app)).said).toContain("one two");
+    assert.ok((await runMain(app)).said.includes("one two"));
   });
 });
